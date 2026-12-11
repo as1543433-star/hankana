@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>الحنكنة - ترتيب المونوبولي</title>
+<title>الحنكة الكونية - ترتيب المونوبولي</title>
 <style>
 :root{--bg:#0f1220;--card:#1a1f36;--card2:#232a49;--text:#f1f3ff;--muted:#9aa3c7;--gold:#ffc83d;--green:#3ddc97;--red:#ff6b6b;--blue:#5b8cff}
 *{box-sizing:border-box;margin:0;padding:0}
@@ -46,7 +46,7 @@ details{margin-bottom:8px}summary{cursor:pointer;font-weight:bold}
 </style>
 </head>
 <body>
-<header>🎲 الحنكنة</header>
+<header>الحنكة الكونية</header>
 <main id="app"></main>
 <nav id="nav"></nav>
 
@@ -206,7 +206,7 @@ function render(){
  else if(view.tab==='match')h=matchForm(C);
  else if(view.tab==='rank')h=rank(C);
  else if(view.tab==='sess')h=sessionsView(C);
- else if(view.tab==='rules')h=rules();
+ else if(view.tab==='rules')h=rules()+titlesTable();
  document.getElementById('app').innerHTML=h;
  var tabs=[['home','👤','اللاعبين'],['match','🎲','مباراة'],['rank','🏆','الترتيب'],['sess','📜','الجلسات'],['rules','📖','القواعد']];
  document.getElementById('nav').innerHTML=tabs.map(function(t){
@@ -232,8 +232,19 @@ function addPlayer(){
  var el=document.getElementById('newName'),n=el.value.trim();
  if(!n)return;
  if(data.players.some(function(p){return p.name===n;})){alert('الاسم ده موجود');return;}
- data.players.push({id:'p'+Date.now(),name:n,emoji:EMOJIS[data.players.length%EMOJIS.length]});
+ var used=data.players.map(function(p){return p.emoji;});
+ var em=EMOJIS.filter(function(e){return used.indexOf(e)<0;})[0]||EMOJIS[data.players.length%EMOJIS.length];
+ data.players.push({id:'p'+Date.now(),name:n,emoji:em});
  save();render();
+}
+function delPlayer(id){
+ var used=data.matches.some(function(m){return m.players.indexOf(id)>-1;});
+ if(used){alert('اللاعب ده عنده مباريات متسجلة، مينفعش يتشال.');return;}
+ if(!confirm('حذف اللاعب؟'))return;
+ data.players=data.players.filter(function(p){return p.id!==id;});
+ view.sel=view.sel.filter(function(x){return x!==id;});
+ if(view.win===id)view.win=null;
+ save();view.pid=null;render();window.scrollTo(0,0);
 }
 function exportData(){
  var b=new Blob([JSON.stringify(data)],{type:'application/json'}),a=document.createElement('a');
@@ -275,6 +286,11 @@ function profile(C){
   var r=l.res[s.id],won=l.m.winner===s.id;
   return '<div class="row"><span>'+(won?'🏆 فوز':'خسارة')+' <span class="sub">(جلسة '+l.sess+')</span></span><span><span class="pos">+'+r.xp+' XP</span> <span class="'+(r.rp>=0?'pos':'neg')+'">'+fmt(r.rp)+' RP</span></span></div>';
  }).join('')||'<p class="sub">لسه مفيش مباريات</p>')+'</div>';
+ if(!s.matches){
+  h+='<div class="card"><button class="btn red" onclick="delPlayer(\''+s.id+'\')">🗑️ حذف اللاعب</button></div>';
+ }else{
+  h+='<p class="sub" style="text-align:center">مينفعش حذف لاعب عنده مباريات متسجلة.</p>';
+ }
  return h;
 }
 function chart(hist){
@@ -368,6 +384,14 @@ function rules(){
  '<details><summary>الجلسة</summary><p class="sub">4 مباريات. البطل الأكتر فوزًا، ولو تعادل بيكسب اللي كسب آخر مباراة بين المتعادلين. بطل الجلسة +60 XP، اللي كسب مباراة +20، واللي مكسبش +25 مع 🛡️ درع الصامد.</p></details>'+
  '<details><summary>المواسم</summary><p class="sub">كل 10 جلسات موسم. في آخره صاحب أعلى RP ياخد لقب الموسم، وكل الـ RP بيقرب 25% ناحية 1000. التاريخ بيفضل محفوظ.</p></details>'+
  '<details><summary>الحماية</summary><p class="sub">بيتخزن سجل المباريات فقط وكل الأرقام بتتحسب منه. لازم موافقة الأربعة. المباراة المبكرة بنص نقاط وبدون بونص. الإنجازات مرة واحدة.</p></details></div>';
+}
+
+function titlesTable(){
+ return '<div class="card"><h2>🎖️ مستويات الألقاب</h2>'+TITLES.map(function(t,i){
+  var from=t.lv,to=TITLES[i+1]?TITLES[i+1].lv-1:MAXLV;
+  var range=(from===to)?('م'+from):('م'+from+' – م'+to);
+  return '<div class="row"><span>'+t.e+' '+t.name+'</span><span class="sub">'+range+' • من '+cum(from)+' XP</span></div>';
+ }).join('')+'<p class="sub" style="margin-top:8px">بعد م'+MAXLV+': نجمة ⭐ جديدة كل '+STAR_XP+' XP.</p></div>';
 }
 
 render();
